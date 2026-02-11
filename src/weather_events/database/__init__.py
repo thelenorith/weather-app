@@ -8,19 +8,21 @@ This module provides:
 """
 
 from weather_events.database.connection import (
+    DatabaseSession,
+    close_db,
     get_db,
     init_db,
-    close_db,
-    DatabaseSession,
 )
 from weather_events.database.models import (
+    ActivityConfig,
     Base,
+    CalendarSync,
+    OAuthToken,
+    SyncedEvent,
     User,
     UserSettings,
-    OAuthToken,
-    CalendarSync,
-    SyncedEvent,
-    ActivityConfig,
+)
+from weather_events.database.models import (
     GearRule as GearRuleModel,
 )
 

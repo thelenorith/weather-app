@@ -239,9 +239,7 @@ class TimeSlotFinder:
                 for f in candidate.forecasts
                 if f.precipitation
             ]
-            winds = [
-                f.wind.speed_ms for f in candidate.forecasts if f.wind
-            ]
+            winds = [f.wind.speed_ms for f in candidate.forecasts if f.wind]
 
             # Build advantages/disadvantages
             advantages: list[str] = []

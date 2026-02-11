@@ -16,9 +16,14 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Literal
 
-from astropy import units as u
-from astropy.coordinates import AltAz, EarthLocation, get_body, get_sun
-from astropy.time import Time
+from astropy import units as u  # type: ignore[import-untyped]
+from astropy.coordinates import (  # type: ignore[import-untyped]
+    AltAz,
+    EarthLocation,
+    get_body,
+    get_sun,
+)
+from astropy.time import Time  # type: ignore[import-untyped]
 
 from weather_events.models.location import Coordinates
 from weather_events.models.weather import AstronomicalData
@@ -181,10 +186,7 @@ def _find_altitude_crossing(
     def get_altitude(dt: datetime) -> float:
         obs_time = _datetime_to_astropy_time(dt)
         altaz_frame = AltAz(obstime=obs_time, location=location)
-        if body == "sun":
-            obj = get_sun(obs_time)
-        else:
-            obj = get_body("moon", obs_time)
+        obj = get_sun(obs_time) if body == "sun" else get_body("moon", obs_time)
         obj_altaz = obj.transform_to(altaz_frame)
         return float(obj_altaz.alt.deg)
 
@@ -200,9 +202,12 @@ def _find_altitude_crossing(
 
         # Check if we crossed the target altitude
         crossed = False
-        if rising and prev_alt < target_altitude <= curr_alt:
-            crossed = True
-        elif not rising and prev_alt > target_altitude >= curr_alt:
+        if (
+            rising
+            and prev_alt < target_altitude <= curr_alt
+            or not rising
+            and prev_alt > target_altitude >= curr_alt
+        ):
             crossed = True
 
         if crossed:
@@ -252,10 +257,6 @@ def get_twilight_times(coords: Coordinates, date: datetime) -> TwilightTimes:
 
     end = start + timedelta(days=1)
 
-    # Solar noon is when sun is at maximum altitude
-    # Approximate by finding midpoint between sunrise and sunset
-    noon_approx = start + timedelta(hours=12)
-
     # Find sunrise (sun crossing 0° rising)
     sunrise = _find_altitude_crossing(coords, start, end, 0, rising=True, body="sun")
 
@@ -268,16 +269,28 @@ def get_twilight_times(coords: Coordinates, date: datetime) -> TwilightTimes:
         solar_noon = sunrise + (sunset - sunrise) / 2
 
     # Civil twilight (-6°)
-    civil_start = _find_altitude_crossing(coords, start, end, -6, rising=True, body="sun")
-    civil_end = _find_altitude_crossing(coords, start, end, -6, rising=False, body="sun")
+    civil_start = _find_altitude_crossing(
+        coords, start, end, -6, rising=True, body="sun"
+    )
+    civil_end = _find_altitude_crossing(
+        coords, start, end, -6, rising=False, body="sun"
+    )
 
     # Nautical twilight (-12°)
-    nautical_start = _find_altitude_crossing(coords, start, end, -12, rising=True, body="sun")
-    nautical_end = _find_altitude_crossing(coords, start, end, -12, rising=False, body="sun")
+    nautical_start = _find_altitude_crossing(
+        coords, start, end, -12, rising=True, body="sun"
+    )
+    nautical_end = _find_altitude_crossing(
+        coords, start, end, -12, rising=False, body="sun"
+    )
 
     # Astronomical twilight (-18°)
-    astro_start = _find_altitude_crossing(coords, start, end, -18, rising=True, body="sun")
-    astro_end = _find_altitude_crossing(coords, start, end, -18, rising=False, body="sun")
+    astro_start = _find_altitude_crossing(
+        coords, start, end, -18, rising=True, body="sun"
+    )
+    astro_end = _find_altitude_crossing(
+        coords, start, end, -18, rising=False, body="sun"
+    )
 
     return TwilightTimes(
         date=date,
@@ -366,9 +379,7 @@ class AstronomyCalculator:
         """Get twilight times for a date (cached)."""
         cache_key = date.date().isoformat()
         if cache_key not in self._twilight_cache:
-            self._twilight_cache[cache_key] = get_twilight_times(
-                self.coordinates, date
-            )
+            self._twilight_cache[cache_key] = get_twilight_times(self.coordinates, date)
         return self._twilight_cache[cache_key]
 
     def get_sun_altitude_time(
@@ -378,9 +389,7 @@ class AstronomyCalculator:
         rising: bool = True,
     ) -> datetime | None:
         """Find when sun reaches a specific altitude."""
-        return get_sun_altitude_time(
-            self.coordinates, date, target_altitude, rising
-        )
+        return get_sun_altitude_time(self.coordinates, date, target_altitude, rising)
 
     def get_astronomical_data(self, time: datetime) -> AstronomicalData:
         """Get complete astronomical data for a specific time.

@@ -31,9 +31,9 @@ from __future__ import annotations
 import hashlib
 import secrets
 from functools import lru_cache
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import Field, PostgresDsn, field_validator
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -113,7 +113,7 @@ class Settings(BaseSettings):
 
     @field_validator("encryption_salt", mode="before")
     @classmethod
-    def generate_encryption_salt(cls, v: str, info) -> str:
+    def generate_encryption_salt(cls, v: str, info: Any) -> str:
         """Generate encryption salt from secret_key if not provided."""
         if v:
             return v
@@ -151,7 +151,7 @@ def get_settings() -> Settings:
     get_settings.cache_clear()
     ```
     """
-    return Settings()
+    return Settings()  # type: ignore[call-arg]
 
 
 def get_settings_uncached() -> Settings:
@@ -159,4 +159,4 @@ def get_settings_uncached() -> Settings:
 
     Useful for testing when environment variables change.
     """
-    return Settings()
+    return Settings()  # type: ignore[call-arg]

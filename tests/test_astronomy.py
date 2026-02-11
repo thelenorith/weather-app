@@ -1,8 +1,6 @@
 """Tests for astronomical calculations."""
 
-from datetime import datetime, timezone
-
-import pytest
+from datetime import UTC, datetime
 
 from weather_events.astronomy.calculator import (
     AstronomyCalculator,
@@ -20,7 +18,7 @@ class TestSunPosition:
     def test_sun_position_midday(self, sample_coordinates: Coordinates):
         """Test sun position at midday."""
         # Summer midday in NYC
-        midday = datetime(2024, 6, 21, 17, 0, tzinfo=timezone.utc)  # ~12pm EDT
+        midday = datetime(2024, 6, 21, 17, 0, tzinfo=UTC)  # ~12pm EDT
         position = get_sun_position(sample_coordinates, midday)
 
         # Sun should be high in the sky
@@ -29,7 +27,7 @@ class TestSunPosition:
 
     def test_sun_position_midnight(self, sample_coordinates: Coordinates):
         """Test sun position at midnight."""
-        midnight = datetime(2024, 6, 21, 4, 0, tzinfo=timezone.utc)  # ~midnight EDT
+        midnight = datetime(2024, 6, 21, 4, 0, tzinfo=UTC)  # ~midnight EDT
         position = get_sun_position(sample_coordinates, midnight)
 
         # Sun should be below horizon
@@ -40,7 +38,7 @@ class TestSunPosition:
         """Test sun position in southern hemisphere."""
         # Sydney in December (summer there)
         sydney = Coordinates(latitude=-33.8688, longitude=151.2093)
-        summer_noon = datetime(2024, 12, 21, 2, 0, tzinfo=timezone.utc)  # ~1pm AEDT
+        summer_noon = datetime(2024, 12, 21, 2, 0, tzinfo=UTC)  # ~1pm AEDT
 
         position = get_sun_position(sydney, summer_noon)
 
@@ -51,10 +49,10 @@ class TestSunPosition:
     def test_azimuth_range(self, sample_coordinates: Coordinates):
         """Test that azimuth is always in valid range."""
         times = [
-            datetime(2024, 6, 21, 0, 0, tzinfo=timezone.utc),
-            datetime(2024, 6, 21, 6, 0, tzinfo=timezone.utc),
-            datetime(2024, 6, 21, 12, 0, tzinfo=timezone.utc),
-            datetime(2024, 6, 21, 18, 0, tzinfo=timezone.utc),
+            datetime(2024, 6, 21, 0, 0, tzinfo=UTC),
+            datetime(2024, 6, 21, 6, 0, tzinfo=UTC),
+            datetime(2024, 6, 21, 12, 0, tzinfo=UTC),
+            datetime(2024, 6, 21, 18, 0, tzinfo=UTC),
         ]
 
         for time in times:
@@ -67,7 +65,7 @@ class TestMoonPosition:
 
     def test_moon_position(self, sample_coordinates: Coordinates):
         """Test basic moon position calculation."""
-        time = datetime(2024, 6, 21, 20, 0, tzinfo=timezone.utc)
+        time = datetime(2024, 6, 21, 20, 0, tzinfo=UTC)
         position = get_moon_position(sample_coordinates, time)
 
         # Moon should have valid altitude and azimuth
@@ -76,7 +74,7 @@ class TestMoonPosition:
 
     def test_moon_phase_range(self, sample_coordinates: Coordinates):
         """Test that moon phase is in valid range."""
-        time = datetime(2024, 6, 21, 20, 0, tzinfo=timezone.utc)
+        time = datetime(2024, 6, 21, 20, 0, tzinfo=UTC)
         position = get_moon_position(sample_coordinates, time)
 
         assert 0 <= position.phase <= 1
@@ -88,7 +86,7 @@ class TestTwilightTimes:
 
     def test_twilight_times_summer(self, sample_coordinates: Coordinates):
         """Test twilight times calculation in summer."""
-        date = datetime(2024, 6, 21, tzinfo=timezone.utc)
+        date = datetime(2024, 6, 21, tzinfo=UTC)
         twilight = get_twilight_times(sample_coordinates, date)
 
         # All events should occur in summer at mid-latitudes
@@ -99,7 +97,7 @@ class TestTwilightTimes:
 
     def test_twilight_order(self, sample_coordinates: Coordinates):
         """Test that twilight events are in correct order."""
-        date = datetime(2024, 6, 21, tzinfo=timezone.utc)
+        date = datetime(2024, 6, 21, tzinfo=UTC)
         twilight = get_twilight_times(sample_coordinates, date)
 
         if all(
@@ -112,7 +110,9 @@ class TestTwilightTimes:
             ]
         ):
             # Morning order: astro -> nautical -> civil -> sunrise
-            assert twilight.astronomical_twilight_start < twilight.nautical_twilight_start
+            assert (
+                twilight.astronomical_twilight_start < twilight.nautical_twilight_start
+            )
             assert twilight.nautical_twilight_start < twilight.civil_twilight_start
             assert twilight.civil_twilight_start < twilight.sunrise
 
@@ -137,15 +137,19 @@ class TestTwilightTimes:
         when all times are on the same calendar day. Due to UTC offsets for locations
         like NYC, times may span midnight boundaries which this test accounts for.
         """
-        date = datetime(2024, 6, 21, tzinfo=timezone.utc)
+        date = datetime(2024, 6, 21, tzinfo=UTC)
         twilight = get_twilight_times(sample_coordinates, date)
 
         if twilight.solar_noon and twilight.sunrise and twilight.sunset:
             # When times span midnight boundaries, the simple comparison may fail
             # Validate that solar noon is reasonable (during daylight hours)
             # by checking it's within 12 hours of each event
-            sunrise_to_noon = abs((twilight.solar_noon - twilight.sunrise).total_seconds())
-            noon_to_sunset = abs((twilight.sunset - twilight.solar_noon).total_seconds())
+            sunrise_to_noon = abs(
+                (twilight.solar_noon - twilight.sunrise).total_seconds()
+            )
+            noon_to_sunset = abs(
+                (twilight.sunset - twilight.solar_noon).total_seconds()
+            )
 
             # Solar noon should be within ~12 hours of both sunrise and sunset
             assert sunrise_to_noon < 12 * 3600, "Solar noon too far from sunrise"
@@ -157,7 +161,7 @@ class TestSunAltitudeTime:
 
     def test_find_sunrise_equivalent(self, sample_coordinates: Coordinates):
         """Test finding when sun reaches 0° (sunrise)."""
-        date = datetime(2024, 6, 21, tzinfo=timezone.utc)
+        date = datetime(2024, 6, 21, tzinfo=UTC)
 
         # Find rising crossing of 0°
         crossing = get_sun_altitude_time(
@@ -175,7 +179,7 @@ class TestSunAltitudeTime:
 
     def test_find_solar_observation_time(self, sample_coordinates: Coordinates):
         """Test finding when sun reaches 20° altitude."""
-        date = datetime(2024, 6, 21, tzinfo=timezone.utc)
+        date = datetime(2024, 6, 21, tzinfo=UTC)
 
         # Find rising crossing of 20°
         crossing = get_sun_altitude_time(
@@ -190,7 +194,7 @@ class TestSunAltitudeTime:
 
     def test_find_setting_time(self, sample_coordinates: Coordinates):
         """Test finding when sun sets below an altitude."""
-        date = datetime(2024, 6, 21, tzinfo=timezone.utc)
+        date = datetime(2024, 6, 21, tzinfo=UTC)
 
         # Find setting crossing of 20°
         crossing = get_sun_altitude_time(
@@ -214,7 +218,7 @@ class TestAstronomyCalculator:
     def test_calculator_sun_position(self, sample_coordinates: Coordinates):
         """Test getting sun position through calculator."""
         calc = AstronomyCalculator(sample_coordinates)
-        time = datetime(2024, 6, 21, 17, 0, tzinfo=timezone.utc)
+        time = datetime(2024, 6, 21, 17, 0, tzinfo=UTC)
 
         position = calc.get_sun_position(time)
         assert position.altitude_deg > 0
@@ -222,7 +226,7 @@ class TestAstronomyCalculator:
     def test_calculator_moon_position(self, sample_coordinates: Coordinates):
         """Test getting moon position through calculator."""
         calc = AstronomyCalculator(sample_coordinates)
-        time = datetime(2024, 6, 21, 20, 0, tzinfo=timezone.utc)
+        time = datetime(2024, 6, 21, 20, 0, tzinfo=UTC)
 
         position = calc.get_moon_position(time)
         assert -90 <= position.altitude_deg <= 90
@@ -230,7 +234,7 @@ class TestAstronomyCalculator:
     def test_calculator_twilight_caching(self, sample_coordinates: Coordinates):
         """Test that twilight times are cached."""
         calc = AstronomyCalculator(sample_coordinates)
-        date = datetime(2024, 6, 21, tzinfo=timezone.utc)
+        date = datetime(2024, 6, 21, tzinfo=UTC)
 
         # First call
         twilight1 = calc.get_twilight_times(date)
@@ -244,8 +248,8 @@ class TestAstronomyCalculator:
         """Test night detection."""
         calc = AstronomyCalculator(sample_coordinates)
 
-        midday = datetime(2024, 6, 21, 17, 0, tzinfo=timezone.utc)
-        midnight = datetime(2024, 6, 21, 4, 0, tzinfo=timezone.utc)
+        midday = datetime(2024, 6, 21, 17, 0, tzinfo=UTC)
+        midnight = datetime(2024, 6, 21, 4, 0, tzinfo=UTC)
 
         assert calc.is_night(midday) is False
         assert calc.is_night(midnight) is True
@@ -255,7 +259,7 @@ class TestAstronomyCalculator:
         calc = AstronomyCalculator(sample_coordinates)
 
         # Late night should be astronomical night
-        late_night = datetime(2024, 6, 21, 5, 0, tzinfo=timezone.utc)  # ~1am EDT
+        late_night = datetime(2024, 6, 21, 5, 0, tzinfo=UTC)  # ~1am EDT
 
         # This depends on the time of year; in summer NYC may not
         # have true astronomical night. Test just that the method works.
@@ -265,7 +269,7 @@ class TestAstronomyCalculator:
     def test_calculator_astronomical_data(self, sample_coordinates: Coordinates):
         """Test getting complete astronomical data."""
         calc = AstronomyCalculator(sample_coordinates)
-        time = datetime(2024, 6, 21, 20, 0, tzinfo=timezone.utc)
+        time = datetime(2024, 6, 21, 20, 0, tzinfo=UTC)
 
         data = calc.get_astronomical_data(time)
 

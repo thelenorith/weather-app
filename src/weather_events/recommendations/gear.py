@@ -127,19 +127,20 @@ class GearRule:
         if forecast.precipitation:
             precip_prob = forecast.precipitation.probability_percent
 
-        if self.max_precipitation_percent is not None:
-            if precip_prob > self.max_precipitation_percent:
-                return False
+        if (
+            self.max_precipitation_percent is not None
+            and precip_prob > self.max_precipitation_percent
+        ):
+            return False
 
         if self.requires_rain and precip_prob < 30:
             return False
 
         # Night check
-        if self.requires_night:
-            if forecast.astronomical:
-                is_night = forecast.astronomical.is_night()
-                if is_night is False:
-                    return False
+        if self.requires_night and forecast.astronomical:
+            is_night = forecast.astronomical.is_night()
+            if is_night is False:
+                return False
 
         return True
 
@@ -224,10 +225,14 @@ class GearRecommender:
 
         # Add notes based on conditions
         if forecast.precipitation and forecast.precipitation.probability_percent > 50:
-            recommendation.notes.append("High chance of rain - waterproof gear recommended")
+            recommendation.notes.append(
+                "High chance of rain - waterproof gear recommended"
+            )
 
         if forecast.wind and forecast.wind.speed_ms > 8:
-            recommendation.notes.append("Windy conditions - wind-resistant layers helpful")
+            recommendation.notes.append(
+                "Windy conditions - wind-resistant layers helpful"
+            )
 
         if forecast.uv_index and forecast.uv_index > 6:
             recommendation.notes.append("High UV - sun protection recommended")
@@ -244,7 +249,10 @@ def _build_conditions_summary(forecast: HourlyForecast) -> str:
     parts.append(f"{forecast.temperature_c:.0f}°C ({temp_f:.0f}°F)")
 
     # Feels like
-    if forecast.feels_like_c and abs(forecast.feels_like_c - forecast.temperature_c) > 2:
+    if (
+        forecast.feels_like_c
+        and abs(forecast.feels_like_c - forecast.temperature_c) > 2
+    ):
         feels_f = forecast.feels_like_f
         parts.append(f"feels like {forecast.feels_like_c:.0f}°C ({feels_f:.0f}°F)")
 
@@ -254,7 +262,9 @@ def _build_conditions_summary(forecast: HourlyForecast) -> str:
 
     # Precipitation
     if forecast.precipitation and forecast.precipitation.probability_percent > 10:
-        parts.append(f"{forecast.precipitation.probability_percent:.0f}% chance of rain")
+        parts.append(
+            f"{forecast.precipitation.probability_percent:.0f}% chance of rain"
+        )
 
     return ", ".join(parts)
 

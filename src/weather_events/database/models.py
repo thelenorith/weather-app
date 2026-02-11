@@ -93,16 +93,16 @@ class User(Base):
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     # Relationships
-    settings: Mapped["UserSettings"] = relationship(
+    settings: Mapped[UserSettings] = relationship(
         back_populates="user", uselist=False, cascade="all, delete-orphan"
     )
-    oauth_tokens: Mapped[list["OAuthToken"]] = relationship(
+    oauth_tokens: Mapped[list[OAuthToken]] = relationship(
         back_populates="user", cascade="all, delete-orphan"
     )
-    calendar_syncs: Mapped[list["CalendarSync"]] = relationship(
+    calendar_syncs: Mapped[list[CalendarSync]] = relationship(
         back_populates="user", cascade="all, delete-orphan"
     )
-    activity_configs: Mapped[list["ActivityConfig"]] = relationship(
+    activity_configs: Mapped[list[ActivityConfig]] = relationship(
         back_populates="user", cascade="all, delete-orphan"
     )
 
@@ -138,14 +138,10 @@ class UserSettings(Base):
     wind_speed_unit: Mapped[str] = mapped_column(
         String(16), default="ms"
     )  # ms, mph, kph
-    distance_unit: Mapped[str] = mapped_column(
-        String(16), default="km"
-    )  # km, miles
+    distance_unit: Mapped[str] = mapped_column(String(16), default="km")  # km, miles
 
     # Weather provider preference
-    preferred_weather_provider: Mapped[str] = mapped_column(
-        String(32), default="metno"
-    )
+    preferred_weather_provider: Mapped[str] = mapped_column(String(32), default="metno")
     weather_provider_api_key: Mapped[str | None] = mapped_column(
         Text
     )  # Encrypted in application layer
@@ -174,7 +170,7 @@ class UserSettings(Base):
     )
 
     # Relationships
-    user: Mapped["User"] = relationship(back_populates="settings")
+    user: Mapped[User] = relationship(back_populates="settings")
 
     def __repr__(self) -> str:
         return f"<UserSettings user_id={self.user_id}>"
@@ -197,9 +193,7 @@ class OAuthToken(Base):
     )
 
     # Provider identification
-    provider: Mapped[str] = mapped_column(
-        String(32), nullable=False
-    )  # google, etc.
+    provider: Mapped[str] = mapped_column(String(32), nullable=False)  # google, etc.
     provider_user_id: Mapped[str | None] = mapped_column(String(255))
 
     # Tokens (encrypted)
@@ -220,7 +214,7 @@ class OAuthToken(Base):
     )
 
     # Relationships
-    user: Mapped["User"] = relationship(back_populates="oauth_tokens")
+    user: Mapped[User] = relationship(back_populates="oauth_tokens")
 
     __table_args__ = (
         UniqueConstraint("user_id", "provider", name="uq_user_provider"),
@@ -271,9 +265,7 @@ class CalendarSync(Base):
 
     # Sync state
     last_sync_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    last_sync_token: Mapped[str | None] = mapped_column(
-        Text
-    )  # For incremental sync
+    last_sync_token: Mapped[str | None] = mapped_column(Text)  # For incremental sync
     sync_error: Mapped[str | None] = mapped_column(Text)
 
     # Timestamps
@@ -285,15 +277,13 @@ class CalendarSync(Base):
     )
 
     # Relationships
-    user: Mapped["User"] = relationship(back_populates="calendar_syncs")
-    synced_events: Mapped[list["SyncedEvent"]] = relationship(
+    user: Mapped[User] = relationship(back_populates="calendar_syncs")
+    synced_events: Mapped[list[SyncedEvent]] = relationship(
         back_populates="calendar_sync", cascade="all, delete-orphan"
     )
 
     __table_args__ = (
-        UniqueConstraint(
-            "user_id", "provider", "calendar_id", name="uq_user_calendar"
-        ),
+        UniqueConstraint("user_id", "provider", "calendar_id", name="uq_user_calendar"),
         Index("ix_calendar_syncs_user", "user_id"),
         Index("ix_calendar_syncs_next_poll", "is_enabled", "last_sync_at"),
     )
@@ -328,7 +318,9 @@ class SyncedEvent(Base):
     original_description: Mapped[str | None] = mapped_column(Text)
 
     # Time
-    start_time: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    start_time: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
     end_time: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     is_all_day: Mapped[bool] = mapped_column(Boolean, default=False)
     timezone: Mapped[str | None] = mapped_column(String(64))
@@ -351,7 +343,9 @@ class SyncedEvent(Base):
     is_processed: Mapped[bool] = mapped_column(Boolean, default=False)
     processing_error: Mapped[str | None] = mapped_column(Text)
     needs_time_adjustment: Mapped[bool] = mapped_column(Boolean, default=False)
-    adjusted_start_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    adjusted_start_time: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True)
+    )
     adjusted_end_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     # Timestamps
@@ -363,12 +357,10 @@ class SyncedEvent(Base):
     )
 
     # Relationships
-    calendar_sync: Mapped["CalendarSync"] = relationship(back_populates="synced_events")
+    calendar_sync: Mapped[CalendarSync] = relationship(back_populates="synced_events")
 
     __table_args__ = (
-        UniqueConstraint(
-            "calendar_sync_id", "external_event_id", name="uq_sync_event"
-        ),
+        UniqueConstraint("calendar_sync_id", "external_event_id", name="uq_sync_event"),
         Index("ix_synced_events_calendar", "calendar_sync_id"),
         Index("ix_synced_events_time", "start_time", "end_time"),
         Index("ix_synced_events_needs_update", "is_processed", "weather_updated_at"),
@@ -419,8 +411,8 @@ class ActivityConfig(Base):
     )
 
     # Relationships
-    user: Mapped["User"] = relationship(back_populates="activity_configs")
-    gear_rules: Mapped[list["GearRule"]] = relationship(
+    user: Mapped[User] = relationship(back_populates="activity_configs")
+    gear_rules: Mapped[list[GearRule]] = relationship(
         back_populates="activity_config", cascade="all, delete-orphan"
     )
 
@@ -471,11 +463,9 @@ class GearRule(Base):
     )
 
     # Relationships
-    activity_config: Mapped["ActivityConfig"] = relationship(back_populates="gear_rules")
+    activity_config: Mapped[ActivityConfig] = relationship(back_populates="gear_rules")
 
-    __table_args__ = (
-        Index("ix_gear_rules_activity", "activity_config_id"),
-    )
+    __table_args__ = (Index("ix_gear_rules_activity", "activity_config_id"),)
 
     def __repr__(self) -> str:
         return f"<GearRule {self.item_name}>"

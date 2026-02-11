@@ -31,7 +31,6 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from weather_events.auth.session import SessionData, verify_session_token
-from weather_events.config import get_settings
 from weather_events.database.connection import get_db_session
 from weather_events.database.models import User
 
@@ -64,7 +63,10 @@ async def get_current_user_optional(
 
     # Fetch user from database
     result = await db.execute(
-        select(User).where(User.id == session.user_id, User.is_active == True)
+        select(User).where(
+            User.id == session.user_id,
+            User.is_active == True,  # noqa: E712
+        )
     )
     user = result.scalar_one_or_none()
 

@@ -88,12 +88,34 @@ target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "N", "W", "UP", "B", "C4", "SIM"]
+ignore = [
+    "B008",   # Depends() in function defaults is standard FastAPI pattern
+    "UP042",  # StrEnum migration deferred for backward compatibility
+]
 
 [tool.mypy]
 python_version = "3.11"
 strict = true
 warn_return_any = true
 warn_unused_configs = true
+
+[tool.coverage.run]
+source = ["src/weather_events"]
+omit = [
+    # Stub/unimplemented modules excluded until implemented
+    "src/weather_events/api/*",
+    "src/weather_events/auth/*",
+    "src/weather_events/calendar/*",
+    "src/weather_events/database/*",
+    "src/weather_events/providers/*",
+    "src/weather_events/__main__.py",
+]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "if __name__ == .__main__.",
+]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

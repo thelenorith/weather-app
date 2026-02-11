@@ -119,7 +119,9 @@ class Condition(BaseModel):
     type: ConditionType = Field(..., description="Type of condition to evaluate")
     operator: ComparisonOperator = Field(..., description="Comparison operator")
     value: Any = Field(..., description="Value to compare against")
-    description: str | None = Field(default=None, description="Human-readable description")
+    description: str | None = Field(
+        default=None, description="Human-readable description"
+    )
     is_required: bool = Field(
         default=True, description="If True, failure blocks the activity"
     )
@@ -210,7 +212,7 @@ class Condition(BaseModel):
 
         extractor = extractors.get(self.type)
         if extractor:
-            return extractor(forecast)
+            return extractor(forecast)  # type: ignore[no-untyped-call]
         return None
 
     def _compare(self, actual: Any, expected: Any) -> bool:
@@ -233,7 +235,10 @@ class Condition(BaseModel):
         comparator = comparisons.get(self.operator)
         if comparator:
             try:
-                return comparator(actual, expected)
+                result: bool = comparator(  # type: ignore[no-untyped-call]
+                    actual, expected
+                )
+                return result
             except (TypeError, IndexError):
                 return False
         return False

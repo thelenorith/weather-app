@@ -27,19 +27,19 @@ We request minimal scopes:
 - HTTPS required in production
 """
 
+from weather_events.auth.dependencies import (
+    get_current_user,
+    get_current_user_optional,
+    require_admin,
+)
 from weather_events.auth.google import (
     GoogleOAuth,
     get_google_oauth,
 )
 from weather_events.auth.session import (
+    SessionData,
     create_session_token,
     verify_session_token,
-    SessionData,
-)
-from weather_events.auth.dependencies import (
-    get_current_user,
-    get_current_user_optional,
-    require_admin,
 )
 
 __all__ = [

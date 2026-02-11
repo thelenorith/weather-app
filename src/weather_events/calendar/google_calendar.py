@@ -28,12 +28,12 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Any
 
 from google.oauth2.credentials import Credentials
-from googleapiclient.discovery import build
-from googleapiclient.errors import HttpError
+from googleapiclient.discovery import build  # type: ignore[import-untyped]
+from googleapiclient.errors import HttpError  # type: ignore[import-untyped]
 
 logger = logging.getLogger(__name__)
 
@@ -185,7 +185,7 @@ class GoogleCalendarClient:
         self.token_expiry = token_expiry
 
         # Create credentials
-        self._credentials = Credentials(
+        self._credentials = Credentials(  # type: ignore[no-untyped-call]
             token=access_token,
             refresh_token=refresh_token,
             token_uri="https://oauth2.googleapis.com/token",
@@ -206,11 +206,7 @@ class GoogleCalendarClient:
         page_token = None
 
         while True:
-            result = (
-                self._service.calendarList()
-                .list(pageToken=page_token)
-                .execute()
-            )
+            result = self._service.calendarList().list(pageToken=page_token).execute()
 
             for item in result.get("items", []):
                 calendars.append(CalendarInfo.from_api(item))
@@ -400,10 +396,8 @@ class GoogleCalendarClient:
         if token:
             body["token"] = token
 
-        result = (
-            self._service.events()
-            .watch(calendarId=calendar_id, body=body)
-            .execute()
+        result: dict[str, Any] = (
+            self._service.events().watch(calendarId=calendar_id, body=body).execute()
         )
 
         return result

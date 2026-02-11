@@ -11,11 +11,11 @@ SRC_DIR = src
 TEST_DIR = tests
 
 # Default target runs all quality checks
-default: format lint coverage test typecheck
+default: format lint typecheck test coverage
 
 ## Installation targets
 install:
-	$(PYTHON) -m pip install -e .
+	$(PYTHON) -m pip install .
 
 install-dev:
 	$(PYTHON) -m pip install -e ".[dev]"
@@ -31,7 +31,7 @@ format: install-dev
 
 lint: install-dev
 	@echo "==> Running linters..."
-	$(PYTHON) -m flake8 $(SRC_DIR) $(TEST_DIR) --max-line-length=88 --ignore=E203,W503
+	$(PYTHON) -m flake8 $(SRC_DIR) $(TEST_DIR) --max-line-length=88 --extend-ignore=E203,W503
 	$(PYTHON) -m ruff check $(SRC_DIR) $(TEST_DIR)
 	$(PYTHON) -m black --check $(SRC_DIR) $(TEST_DIR)
 
@@ -52,8 +52,7 @@ coverage: install-dev
 	@echo "==> Running tests with coverage..."
 	$(PYTHON) -m pytest $(TEST_DIR) \
 		--cov=$(SRC_DIR)/$(PACKAGE) \
-		--cov-report=term-missing \
-		--cov-report=html:htmlcov \
+		--cov-report=term \
 		--cov-fail-under=80
 	@echo "==> Coverage report generated in htmlcov/index.html"
 

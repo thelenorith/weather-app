@@ -29,12 +29,10 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from functools import lru_cache
-from typing import Any
 
 import httpx
-from authlib.integrations.starlette_client import OAuth
 
 from weather_events.config import get_settings
 
@@ -192,9 +190,9 @@ class GoogleOAuth:
 
         expires_at = None
         if "expires_in" in data:
-            expires_at = datetime.now(timezone.utc).replace(
-                microsecond=0
-            ) + __import__("datetime").timedelta(seconds=data["expires_in"])
+            expires_at = datetime.now(UTC).replace(microsecond=0) + __import__(
+                "datetime"
+            ).timedelta(seconds=data["expires_in"])
 
         return GoogleTokens(
             access_token=data["access_token"],
@@ -238,9 +236,9 @@ class GoogleOAuth:
 
         expires_at = None
         if "expires_in" in data:
-            expires_at = datetime.now(timezone.utc).replace(
-                microsecond=0
-            ) + __import__("datetime").timedelta(seconds=data["expires_in"])
+            expires_at = datetime.now(UTC).replace(microsecond=0) + __import__(
+                "datetime"
+            ).timedelta(seconds=data["expires_in"])
 
         return GoogleTokens(
             access_token=data["access_token"],

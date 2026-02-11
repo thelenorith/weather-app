@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
@@ -58,7 +59,7 @@ async def get_current_user_profile(
 async def delete_current_user(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db_session),
-) -> dict:
+) -> dict[str, Any]:
     """Delete the current user's account.
 
     This permanently deletes the user and all associated data.
@@ -80,9 +81,7 @@ async def list_users(
     limit: int = 50,
 ) -> UserListResponse:
     """List all users (admin only)."""
-    result = await db.execute(
-        select(User).offset(skip).limit(limit)
-    )
+    result = await db.execute(select(User).offset(skip).limit(limit))
     users = result.scalars().all()
 
     # Get total count
@@ -112,7 +111,7 @@ async def toggle_admin(
     user_id: uuid.UUID,
     admin: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db_session),
-) -> dict:
+) -> dict[str, Any]:
     """Toggle admin status for a user (admin only)."""
     result = await db.execute(select(User).where(User.id == user_id))
     user = result.scalar_one_or_none()

@@ -63,7 +63,7 @@ class ConditionFlags(BaseModel):
     is_heavy: bool = False  # "heavy"
 
     @classmethod
-    def from_condition(cls, condition: WeatherCondition) -> "ConditionFlags":
+    def from_condition(cls, condition: WeatherCondition) -> ConditionFlags:
         """Create flags from a WeatherCondition enum."""
         flags = cls()
 
@@ -105,7 +105,7 @@ class ConditionFlags(BaseModel):
         return flags
 
     @classmethod
-    def from_description(cls, description: str) -> "ConditionFlags":
+    def from_description(cls, description: str) -> ConditionFlags:
         """Parse condition flags from a text description.
 
         Handles descriptions like "Chance of Light Rain" or "Partly Cloudy".
@@ -115,9 +115,7 @@ class ConditionFlags(BaseModel):
 
         # Parse modifiers
         flags.is_slight = "SLIGHT CHANCE" in desc_upper
-        flags.is_chance = any(
-            x in desc_upper for x in ["CHANCE", "LIKELY", "ISOLATED"]
-        )
+        flags.is_chance = any(x in desc_upper for x in ["CHANCE", "LIKELY", "ISOLATED"])
         flags.is_light = any(
             x in desc_upper for x in ["LIGHT", "PARTIAL", "PATCHES", "SHALLOW"]
         )
@@ -137,11 +135,11 @@ class ConditionFlags(BaseModel):
         elif "DRIZZLE" in desc_upper:
             flags.is_rain = True
             flags.is_light = True
-        elif any(x in desc_upper for x in ["FOG", "HAZE", "MIST"]):
-            flags.is_cloudy = True
-        elif "OVERCAST" in desc_upper:
-            flags.is_cloudy = True
-        elif any(x in desc_upper for x in ["CLOUDY", "CLOUDS"]):
+        elif (
+            any(x in desc_upper for x in ["FOG", "HAZE", "MIST"])
+            or "OVERCAST" in desc_upper
+            or any(x in desc_upper for x in ["CLOUDY", "CLOUDS"])
+        ):
             flags.is_cloudy = True
 
         return flags
@@ -168,18 +166,29 @@ class SunEffectConfig(BaseModel):
 
     min_altitude_zero_effect: float = Field(
         default=10.0,
-        description="Sun altitude (degrees) at or below which sun has zero warming effect. "
-        "Accounts for horizon obstructions like trees/buildings.",
+        description=(
+            "Sun altitude (degrees) at or below which sun has"
+            " zero warming effect."
+            " Accounts for horizon obstructions like"
+            " trees/buildings."
+        ),
     )
     min_altitude_full_effect: float = Field(
         default=45.0,
-        description="Sun altitude (degrees) at or above which sun has full warming effect. "
-        "Higher sun = more direct rays = more warming.",
+        description=(
+            "Sun altitude (degrees) at or above which sun has"
+            " full warming effect."
+            " Higher sun = more direct rays = more warming."
+        ),
     )
     min_effect_when_visible: float = Field(
         default=0.0,
-        description="Minimum warming effect (°F) when sun is above zero-effect altitude. "
-        "Set > 0 if you want some warming whenever sun is visible.",
+        description=(
+            "Minimum warming effect (F) when sun is above"
+            " zero-effect altitude."
+            " Set > 0 if you want some warming whenever sun"
+            " is visible."
+        ),
     )
 
     def calculate_sun_factor(self, sun_altitude_deg: float | None) -> float:
@@ -285,8 +294,24 @@ class Wind(BaseModel):
         """Get cardinal direction (N, NE, E, etc.)."""
         if self.direction_deg is None:
             return None
-        directions = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
-                      "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"]
+        directions = [
+            "N",
+            "NNE",
+            "NE",
+            "ENE",
+            "E",
+            "ESE",
+            "SE",
+            "SSE",
+            "S",
+            "SSW",
+            "SW",
+            "WSW",
+            "W",
+            "WNW",
+            "NW",
+            "NNW",
+        ]
         index = round(self.direction_deg / 22.5) % 16
         return directions[index]
 
@@ -294,8 +319,12 @@ class Wind(BaseModel):
 class AstronomicalData(BaseModel):
     """Astronomical data for a location and time."""
 
-    sunrise: datetime | None = Field(default=None, description="Sunrise time (sun at 0° altitude)")
-    sunset: datetime | None = Field(default=None, description="Sunset time (sun at 0° altitude)")
+    sunrise: datetime | None = Field(
+        default=None, description="Sunrise time (sun at 0° altitude)"
+    )
+    sunset: datetime | None = Field(
+        default=None, description="Sunset time (sun at 0° altitude)"
+    )
     solar_noon: datetime | None = Field(default=None, description="Solar noon time")
 
     # Twilight times
@@ -365,9 +394,7 @@ class HourlyForecast(BaseModel):
     feels_like_c: float | None = Field(
         default=None, description="Feels-like temperature in Celsius"
     )
-    dew_point_c: float | None = Field(
-        default=None, description="Dew point in Celsius"
-    )
+    dew_point_c: float | None = Field(default=None, description="Dew point in Celsius")
 
     # Humidity
     relative_humidity_percent: float | None = Field(
@@ -375,7 +402,9 @@ class HourlyForecast(BaseModel):
     )
 
     # Clouds and precipitation
-    cloud_cover: CloudCover | None = Field(default=None, description="Cloud cover details")
+    cloud_cover: CloudCover | None = Field(
+        default=None, description="Cloud cover details"
+    )
     precipitation: Precipitation | None = Field(
         default=None, description="Precipitation details"
     )
@@ -532,10 +561,7 @@ class HourlyForecast(BaseModel):
 
             if tod == TimeOfDay.DAY:
                 if conditions.is_cloudy:
-                    if conditions.is_light:  # partly cloudy
-                        base_sun_effect = 5.0
-                    else:  # overcast
-                        base_sun_effect = 2.0
+                    base_sun_effect = 5.0 if conditions.is_light else 2.0
                 else:  # clear
                     base_sun_effect = 10.0
             elif tod in (TimeOfDay.DAWN, TimeOfDay.DUSK):
@@ -548,9 +574,7 @@ class HourlyForecast(BaseModel):
             # Apply sun altitude factor (reduces effect when sun is low)
             if base_sun_effect > 0:
                 sun_altitude = (
-                    self.astronomical.sun_altitude_deg
-                    if self.astronomical
-                    else None
+                    self.astronomical.sun_altitude_deg if self.astronomical else None
                 )
                 sun_factor = config.calculate_sun_factor(sun_altitude)
 
@@ -592,9 +616,7 @@ class Forecast(BaseModel):
     timezone: str | None = Field(
         default=None, description="Timezone for the forecast location"
     )
-    elevation_m: float | None = Field(
-        default=None, description="Elevation in meters"
-    )
+    elevation_m: float | None = Field(default=None, description="Elevation in meters")
     expires_at: datetime | None = Field(
         default=None, description="When this forecast data expires"
     )

@@ -19,7 +19,6 @@ For astronomy club observing sessions, factors might include:
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
 from enum import Enum
 from typing import Any
 
@@ -77,9 +76,7 @@ class WeightedFactor:
 
         if passed:
             return True, Severity.GOOD
-        elif self.is_blocking:
-            return False, Severity.CRITICAL
-        elif self.weight == DecisionWeight.CRITICAL:
+        elif self.is_blocking or self.weight == DecisionWeight.CRITICAL:
             return False, Severity.CRITICAL
         elif self.weight == DecisionWeight.HIGH:
             return False, Severity.WARNING
@@ -125,7 +122,9 @@ class GoNoGoEvaluator:
             values["cloud_cover"] = None
 
         if forecast.precipitation:
-            values["precipitation_probability"] = forecast.precipitation.probability_percent
+            values["precipitation_probability"] = (
+                forecast.precipitation.probability_percent
+            )
         else:
             values["precipitation_probability"] = 0
 
@@ -197,7 +196,9 @@ class GoNoGoEvaluator:
         recommendations: list[str] = []
         for df in decision_factors:
             if not df.is_acceptable:
-                recommendations.append(f"Monitor {df.display_name}: currently {df.value}{df.unit}")
+                recommendations.append(
+                    f"Monitor {df.display_name}: currently {df.value}{df.unit}"
+                )
 
         return GoNoGoDecision(
             decision=decision,
@@ -307,7 +308,9 @@ class AstronomyGoNoGoEvaluator(GoNoGoEvaluator):
 
         # Add moon illumination if available
         if forecast.astronomical:
-            values["moon_illumination"] = forecast.astronomical.moon_illumination_percent
+            values["moon_illumination"] = (
+                forecast.astronomical.moon_illumination_percent
+            )
             values["sun_altitude"] = forecast.astronomical.sun_altitude_deg
         else:
             values["moon_illumination"] = None

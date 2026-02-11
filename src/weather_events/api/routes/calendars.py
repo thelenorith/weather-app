@@ -15,7 +15,6 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from weather_events.auth.dependencies import get_current_user
-from weather_events.calendar.google_calendar import CalendarInfo
 from weather_events.calendar.sync import CalendarSyncService
 from weather_events.database.connection import get_db_session
 from weather_events.database.models import CalendarSync, User
@@ -106,7 +105,7 @@ async def list_available_calendars(
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail=f"Failed to fetch calendars: {str(e)}",
-        )
+        ) from e
 
     return [
         CalendarInfoResponse(
@@ -151,7 +150,9 @@ async def list_synced_calendars(
     ]
 
 
-@router.post("/", response_model=CalendarSyncResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/", response_model=CalendarSyncResponse, status_code=status.HTTP_201_CREATED
+)
 async def add_calendar_sync(
     data: CalendarSyncCreate,
     user: User = Depends(get_current_user),

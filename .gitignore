@@ -76,3 +76,6 @@ Thumbs.db
 # Database
 *.db
 *.sqlite3
+
+# Claude Code local settings
+.claude/settings.local.json

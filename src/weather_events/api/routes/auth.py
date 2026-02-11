@@ -19,15 +19,15 @@ from __future__ import annotations
 
 import logging
 import secrets
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from weather_events.auth.dependencies import get_current_user, get_current_user_optional
+from weather_events.auth.dependencies import get_current_user_optional
 from weather_events.auth.google import GoogleOAuth, get_google_oauth
 from weather_events.auth.session import create_session_token
 from weather_events.config import get_settings
@@ -64,7 +64,7 @@ _oauth_states: dict[str, datetime] = {}
 def _generate_state() -> str:
     """Generate a random state token for OAuth."""
     state = secrets.token_urlsafe(32)
-    _oauth_states[state] = datetime.now(timezone.utc)
+    _oauth_states[state] = datetime.now(UTC)
     return state
 
 
@@ -75,7 +75,7 @@ def _verify_state(state: str) -> bool:
 
     created = _oauth_states.pop(state)
     # State tokens expire after 10 minutes
-    age = (datetime.now(timezone.utc) - created).total_seconds()
+    age = (datetime.now(UTC) - created).total_seconds()
     return age < 600
 
 
@@ -130,7 +130,7 @@ async def google_callback(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Failed to exchange authorization code",
-        )
+        ) from e
 
     # Get user info from Google
     try:
@@ -140,12 +140,10 @@ async def google_callback(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Failed to get user information",
-        )
+        ) from e
 
     # Find or create user
-    result = await db.execute(
-        select(User).where(User.google_id == user_info.id)
-    )
+    result = await db.execute(select(User).where(User.google_id == user_info.id))
     user = result.scalar_one_or_none()
 
     if user:
@@ -153,7 +151,7 @@ async def google_callback(
         user.email = user_info.email
         user.name = user_info.name
         user.picture_url = user_info.picture
-        user.last_login_at = datetime.now(timezone.utc)
+        user.last_login_at = datetime.now(UTC)
     else:
         # Create new user
         user = User(
@@ -161,7 +159,7 @@ async def google_callback(
             email=user_info.email,
             name=user_info.name,
             picture_url=user_info.picture,
-            last_login_at=datetime.now(timezone.utc),
+            last_login_at=datetime.now(UTC),
         )
         db.add(user)
         await db.flush()  # Get user ID
@@ -181,14 +179,18 @@ async def google_callback(
 
     if oauth_token:
         # Update existing token
-        oauth_token.access_token_encrypted = encrypt_token(tokens.access_token)
+        encrypted = encrypt_token(tokens.access_token)
+        oauth_token.access_token_encrypted = encrypted  # type: ignore[attr-defined]
         if tokens.refresh_token:
-            oauth_token.refresh_token_encrypted = encrypt_token(tokens.refresh_token)
-        oauth_token.expires_at = tokens.expires_at
-        oauth_token.scope = tokens.scope
+            encrypted_refresh = encrypt_token(tokens.refresh_token)
+            oauth_token.refresh_token_encrypted = (  # type: ignore[attr-defined]
+                encrypted_refresh
+            )
+        oauth_token.expires_at = tokens.expires_at  # type: ignore[attr-defined]
+        oauth_token.scope = tokens.scope  # type: ignore[attr-defined]
     else:
         # Create new token
-        oauth_token = OAuthToken(
+        oauth_token = OAuthToken(  # type: ignore[assignment]
             user_id=user.id,
             provider="google",
             provider_user_id=user_info.id,
@@ -227,7 +229,7 @@ async def google_callback(
 async def logout(
     response: Response,
     user: User | None = Depends(get_current_user_optional),
-) -> dict:
+) -> dict[str, str]:
     """Log out the current user.
 
     Clears the session cookie.

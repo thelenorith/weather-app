@@ -25,8 +25,7 @@ from __future__ import annotations
 import logging
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
-from typing import Any
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -40,7 +39,6 @@ from weather_events.database.models import (
     CalendarSync,
     OAuthToken,
     SyncedEvent,
-    User,
 )
 
 logger = logging.getLogger(__name__)
@@ -59,7 +57,7 @@ class SyncResult:
     events_processed: int = 0
     errors: list[str] = field(default_factory=list)
     sync_token: str | None = None
-    synced_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    synced_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
     @property
     def success(self) -> bool:
@@ -172,7 +170,7 @@ class CalendarSyncService:
         time_max = None
         if not sync_token:
             # Full sync: get events from now to 30 days out
-            time_min = datetime.now(timezone.utc)
+            time_min = datetime.now(UTC)
             time_max = time_min + timedelta(days=30)
 
         try:
@@ -198,10 +196,12 @@ class CalendarSyncService:
                 await self._process_event(calendar_sync, event, sync_result)
             except Exception as e:
                 logger.exception(f"Error processing event {event.id}: {e}")
-                sync_result.errors.append(f"Error processing event {event.id}: {str(e)}")
+                sync_result.errors.append(
+                    f"Error processing event {event.id}: {str(e)}"
+                )
 
         # Update sync state
-        calendar_sync.last_sync_at = datetime.now(timezone.utc)
+        calendar_sync.last_sync_at = datetime.now(UTC)
         calendar_sync.last_sync_token = next_sync_token
         calendar_sync.sync_error = None
 
@@ -290,16 +290,11 @@ class CalendarSyncService:
                 return False
 
         # Require location if specified
-        if rules.get("require_location", False):
-            if not event.location:
-                return False
+        if rules.get("require_location", False) and not event.location:
+            return False
 
         # Skip all-day events if specified
-        if rules.get("skip_all_day", False):
-            if event.is_all_day:
-                return False
-
-        return True
+        return not (rules.get("skip_all_day", False) and event.is_all_day)
 
     def _create_synced_event(
         self,
@@ -315,8 +310,8 @@ class CalendarSyncService:
             original_title=event.summary,
             description=event.description,
             original_description=event.description,
-            start_time=event.start or datetime.now(timezone.utc),
-            end_time=event.end or datetime.now(timezone.utc),
+            start_time=event.start or datetime.now(UTC),
+            end_time=event.end or datetime.now(UTC),
             is_all_day=event.is_all_day,
             timezone=event.time_zone,
             location_text=event.location,
@@ -353,11 +348,11 @@ class CalendarSyncService:
             List of SyncResult for each calendar synced
         """
         # Find calendars due for sync
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         result = await self.db.execute(
             select(CalendarSync).where(
-                CalendarSync.is_enabled == True,
+                CalendarSync.is_enabled == True,  # noqa: E712
                 CalendarSync.sync_mode == "poll",
             )
         )

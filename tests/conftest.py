@@ -7,7 +7,7 @@ This module provides test fixtures that ensure:
 """
 
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -21,17 +21,7 @@ os.environ.setdefault("GOOGLE_CLIENT_SECRET", "test-client-secret")
 os.environ.setdefault("ENVIRONMENT", "development")
 os.environ.setdefault("DEBUG", "true")
 
-from weather_events.models.location import Coordinates, Location
-from weather_events.models.weather import (
-    AstronomicalData,
-    CloudCover,
-    Forecast,
-    HourlyForecast,
-    Precipitation,
-    WeatherCondition,
-    Wind,
-)
-from weather_events.models.activity import (
+from weather_events.models.activity import (  # noqa: E402
     Activity,
     ActivityCategory,
     ActivityRequirements,
@@ -41,7 +31,16 @@ from weather_events.models.activity import (
     TemperatureRange,
     WindConstraints,
 )
-
+from weather_events.models.location import Coordinates, Location  # noqa: E402
+from weather_events.models.weather import (  # noqa: E402
+    AstronomicalData,
+    CloudCover,
+    Forecast,
+    HourlyForecast,
+    Precipitation,
+    WeatherCondition,
+    Wind,
+)
 
 # =============================================================================
 # Test Isolation Fixtures
@@ -52,6 +51,7 @@ from weather_events.models.activity import (
 def reset_settings_cache():
     """Reset settings cache before each test to ensure clean state."""
     from weather_events.config import get_settings
+
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()
@@ -60,17 +60,21 @@ def reset_settings_cache():
 @pytest.fixture
 def mock_weather_provider():
     """Mock weather provider to prevent external API calls."""
-    with patch("weather_events.providers.metno.MetNoProvider") as mock_metno, \
-         patch("weather_events.providers.pirateweather.PirateWeatherProvider") as mock_pirate:
+    with (
+        patch("weather_events.providers.metno.MetNoProvider") as mock_metno,
+        patch(
+            "weather_events.providers.pirateweather.PirateWeatherProvider"
+        ) as mock_pirate,
+    ):
 
         # Configure mock responses
         mock_forecast = Forecast(
             location=Coordinates(latitude=40.7128, longitude=-74.0060),
-            generated_at=datetime.now(timezone.utc),
+            generated_at=datetime.now(UTC),
             provider="mock",
             hourly=[
                 HourlyForecast(
-                    time=datetime.now(timezone.utc) + timedelta(hours=i),
+                    time=datetime.now(UTC) + timedelta(hours=i),
                     temperature_c=20.0,
                     condition=WeatherCondition.CLEAR,
                 )
@@ -91,24 +95,30 @@ def mock_google_oauth():
         mock_instance = MagicMock()
         mock_instance.get_authorization_url.return_value = (
             "https://accounts.google.com/o/oauth2/auth?test=1",
-            "test-state-token"
+            "test-state-token",
         )
-        mock_instance.exchange_code = AsyncMock(return_value={
-            "access_token": "test-access-token",
-            "refresh_token": "test-refresh-token",
-            "expires_in": 3600,
-            "token_type": "Bearer",
-        })
-        mock_instance.get_user_info = AsyncMock(return_value={
-            "id": "test-google-id",
-            "email": "test@example.com",
-            "name": "Test User",
-            "picture": "https://example.com/photo.jpg",
-        })
-        mock_instance.refresh_token = AsyncMock(return_value={
-            "access_token": "refreshed-access-token",
-            "expires_in": 3600,
-        })
+        mock_instance.exchange_code = AsyncMock(
+            return_value={
+                "access_token": "test-access-token",
+                "refresh_token": "test-refresh-token",
+                "expires_in": 3600,
+                "token_type": "Bearer",
+            }
+        )
+        mock_instance.get_user_info = AsyncMock(
+            return_value={
+                "id": "test-google-id",
+                "email": "test@example.com",
+                "name": "Test User",
+                "picture": "https://example.com/photo.jpg",
+            }
+        )
+        mock_instance.refresh_token = AsyncMock(
+            return_value={
+                "access_token": "refreshed-access-token",
+                "expires_in": 3600,
+            }
+        )
         mock_oauth.return_value = mock_instance
         yield mock_instance
 
@@ -116,25 +126,31 @@ def mock_google_oauth():
 @pytest.fixture
 def mock_google_calendar():
     """Mock Google Calendar API to prevent external calls."""
-    with patch("weather_events.calendar.google_calendar.GoogleCalendarClient") as mock_client:
+    with patch(
+        "weather_events.calendar.google_calendar.GoogleCalendarClient"
+    ) as mock_client:
         mock_instance = MagicMock()
-        mock_instance.list_calendars = AsyncMock(return_value=[
-            {
-                "id": "primary",
-                "summary": "Primary Calendar",
-                "primary": True,
-            },
-            {
-                "id": "test-calendar-id",
-                "summary": "Test Calendar",
-                "primary": False,
-            },
-        ])
+        mock_instance.list_calendars = AsyncMock(
+            return_value=[
+                {
+                    "id": "primary",
+                    "summary": "Primary Calendar",
+                    "primary": True,
+                },
+                {
+                    "id": "test-calendar-id",
+                    "summary": "Test Calendar",
+                    "primary": False,
+                },
+            ]
+        )
         mock_instance.list_events = AsyncMock(return_value=[])
-        mock_instance.update_event = AsyncMock(return_value={
-            "id": "test-event-id",
-            "summary": "Updated Event",
-        })
+        mock_instance.update_event = AsyncMock(
+            return_value={
+                "id": "test-event-id",
+                "summary": "Updated Event",
+            }
+        )
         mock_client.return_value = mock_instance
         yield mock_instance
 
@@ -172,7 +188,7 @@ def sample_location(sample_coordinates: Coordinates) -> Location:
 def sample_hourly_forecast() -> HourlyForecast:
     """Sample hourly forecast with typical mild conditions."""
     return HourlyForecast(
-        time=datetime(2024, 6, 15, 12, 0, tzinfo=timezone.utc),
+        time=datetime(2024, 6, 15, 12, 0, tzinfo=UTC),
         condition=WeatherCondition.PARTLY_CLOUDY,
         temperature_c=22.0,
         feels_like_c=23.0,
@@ -191,7 +207,7 @@ def sample_hourly_forecast() -> HourlyForecast:
 def cold_forecast() -> HourlyForecast:
     """Sample hourly forecast with cold conditions."""
     return HourlyForecast(
-        time=datetime(2024, 1, 15, 8, 0, tzinfo=timezone.utc),
+        time=datetime(2024, 1, 15, 8, 0, tzinfo=UTC),
         condition=WeatherCondition.CLEAR,
         temperature_c=-5.0,
         feels_like_c=-10.0,
@@ -209,7 +225,7 @@ def cold_forecast() -> HourlyForecast:
 def rainy_forecast() -> HourlyForecast:
     """Sample hourly forecast with rainy conditions."""
     return HourlyForecast(
-        time=datetime(2024, 4, 15, 14, 0, tzinfo=timezone.utc),
+        time=datetime(2024, 4, 15, 14, 0, tzinfo=UTC),
         condition=WeatherCondition.RAIN,
         temperature_c=15.0,
         feels_like_c=14.0,
@@ -226,7 +242,7 @@ def rainy_forecast() -> HourlyForecast:
 def clear_night_forecast() -> HourlyForecast:
     """Sample hourly forecast for clear night (astronomy)."""
     return HourlyForecast(
-        time=datetime(2024, 6, 15, 23, 0, tzinfo=timezone.utc),
+        time=datetime(2024, 6, 15, 23, 0, tzinfo=UTC),
         condition=WeatherCondition.CLEAR,
         temperature_c=18.0,
         feels_like_c=17.0,
@@ -247,7 +263,7 @@ def clear_night_forecast() -> HourlyForecast:
 @pytest.fixture
 def sample_forecast(sample_coordinates: Coordinates) -> Forecast:
     """Sample complete forecast with multiple hours."""
-    base_time = datetime(2024, 6, 15, 6, 0, tzinfo=timezone.utc)
+    base_time = datetime(2024, 6, 15, 6, 0, tzinfo=UTC)
     hourly = []
 
     for i in range(24):
@@ -281,7 +297,7 @@ def sample_forecast(sample_coordinates: Coordinates) -> Forecast:
 
     return Forecast(
         location=sample_coordinates,
-        generated_at=datetime.now(timezone.utc),
+        generated_at=datetime.now(UTC),
         provider="test",
         hourly=hourly,
     )

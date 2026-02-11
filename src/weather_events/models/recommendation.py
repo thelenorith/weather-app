@@ -107,7 +107,9 @@ class GearItem(BaseModel):
     """A single piece of gear or clothing."""
 
     name: str = Field(..., description="Gear item name")
-    category: str = Field(..., description="Category (e.g., 'top', 'bottom', 'accessories')")
+    category: str = Field(
+        ..., description="Category (e.g., 'top', 'bottom', 'accessories')"
+    )
     description: str | None = Field(default=None, description="Description or notes")
     priority: int = Field(
         default=1, ge=1, le=10, description="Priority (1=essential, 10=optional)"
@@ -121,9 +123,7 @@ class GearRecommendation(BaseModel):
     """Gear/clothing recommendations based on conditions."""
 
     activity: str = Field(..., description="Activity this recommendation is for")
-    conditions_summary: str = Field(
-        ..., description="Summary of weather conditions"
-    )
+    conditions_summary: str = Field(..., description="Summary of weather conditions")
 
     # Recommended items by category
     items: list[GearItem] = Field(
@@ -137,7 +137,9 @@ class GearRecommendation(BaseModel):
 
     # Weather context
     temperature_c: float | None = Field(default=None, description="Temperature")
-    feels_like_c: float | None = Field(default=None, description="Feels-like temperature")
+    feels_like_c: float | None = Field(
+        default=None, description="Feels-like temperature"
+    )
     wind_speed_ms: float | None = Field(default=None, description="Wind speed")
     precipitation_percent: float | None = Field(
         default=None, description="Precipitation probability"
@@ -161,9 +163,7 @@ class TimeSlot(BaseModel):
 
     start: datetime = Field(..., description="Slot start time")
     end: datetime = Field(..., description="Slot end time")
-    score: float = Field(
-        ..., ge=0, le=100, description="Suitability score (0-100)"
-    )
+    score: float = Field(..., ge=0, le=100, description="Suitability score (0-100)")
     is_optimal: bool = Field(
         default=False, description="Whether this is the optimal slot"
     )
@@ -175,9 +175,7 @@ class TimeSlot(BaseModel):
     avg_wind_speed_ms: float | None = Field(default=None)
 
     # Reasons this slot was scored as it was
-    advantages: list[str] = Field(
-        default_factory=list, description="Positive factors"
-    )
+    advantages: list[str] = Field(default_factory=list, description="Positive factors")
     disadvantages: list[str] = Field(
         default_factory=list, description="Negative factors"
     )
@@ -226,9 +224,7 @@ class Recommendation(BaseModel):
     """A general recommendation from the system."""
 
     type: RecommendationType = Field(..., description="Type of recommendation")
-    severity: Severity = Field(
-        default=Severity.INFO, description="Severity level"
-    )
+    severity: Severity = Field(default=Severity.INFO, description="Severity level")
     title: str = Field(..., description="Short title")
     message: str = Field(..., description="Full recommendation message")
 
@@ -238,12 +234,8 @@ class Recommendation(BaseModel):
     time_slots: TimeSlotRecommendation | None = Field(default=None)
 
     # Context
-    activity: str | None = Field(
-        default=None, description="Activity this applies to"
-    )
-    event_id: str | None = Field(
-        default=None, description="Event this applies to"
-    )
+    activity: str | None = Field(default=None, description="Activity this applies to")
+    event_id: str | None = Field(default=None, description="Event this applies to")
     valid_from: datetime | None = Field(default=None)
     valid_until: datetime | None = Field(default=None)
 

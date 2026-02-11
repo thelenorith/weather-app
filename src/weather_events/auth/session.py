@@ -31,9 +31,9 @@ from __future__ import annotations
 import logging
 import uuid
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
-from jose import JWTError, jwt
+from jose import JWTError, jwt  # type: ignore[import-untyped]
 
 from weather_events.config import get_settings
 
@@ -55,7 +55,7 @@ class SessionData:
     @property
     def is_expired(self) -> bool:
         """Check if the session has expired."""
-        return datetime.now(timezone.utc) > self.expires_at
+        return datetime.now(UTC) > self.expires_at
 
 
 def create_session_token(
@@ -73,7 +73,7 @@ def create_session_token(
     """
     settings = get_settings()
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     if expires_delta is None:
         expires_delta = timedelta(seconds=settings.session_max_age_seconds)
 
@@ -86,7 +86,7 @@ def create_session_token(
         "type": TOKEN_TYPE,
     }
 
-    token = jwt.encode(payload, settings.secret_key, algorithm=ALGORITHM)
+    token: str = jwt.encode(payload, settings.secret_key, algorithm=ALGORITHM)
     return token
 
 
@@ -119,8 +119,8 @@ def verify_session_token(token: str) -> SessionData | None:
     # Extract data
     try:
         user_id = uuid.UUID(payload["sub"])
-        created_at = datetime.fromtimestamp(payload["iat"], tz=timezone.utc)
-        expires_at = datetime.fromtimestamp(payload["exp"], tz=timezone.utc)
+        created_at = datetime.fromtimestamp(payload["iat"], tz=UTC)
+        expires_at = datetime.fromtimestamp(payload["exp"], tz=UTC)
     except (KeyError, ValueError) as e:
         logger.debug(f"Invalid token payload: {e}")
         return None

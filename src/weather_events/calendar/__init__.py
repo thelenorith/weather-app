@@ -31,9 +31,9 @@ Uses the Google Calendar API v3:
 """
 
 from weather_events.calendar.google_calendar import (
-    GoogleCalendarClient,
-    CalendarInfo,
     CalendarEvent,
+    CalendarInfo,
+    GoogleCalendarClient,
 )
 from weather_events.calendar.sync import (
     CalendarSyncService,

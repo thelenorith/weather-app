@@ -1,6 +1,6 @@
 """Tests for weather models."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -13,7 +13,6 @@ from weather_events.models.weather import (
     HourlyForecast,
     Precipitation,
     SunEffectConfig,
-    TimeOfDay,
     WeatherCondition,
     Wind,
 )
@@ -128,9 +127,7 @@ class TestPrecipitation:
 
     def test_precipitation_with_amount(self):
         """Test precipitation with amount."""
-        precip = Precipitation(
-            probability_percent=80, amount_mm=5.0, type="rain"
-        )
+        precip = Precipitation(probability_percent=80, amount_mm=5.0, type="rain")
         assert precip.amount_mm == 5.0
         assert precip.type == "rain"
 
@@ -165,7 +162,7 @@ class TestHourlyForecast:
     def test_basic_forecast(self):
         """Test creating basic hourly forecast."""
         forecast = HourlyForecast(
-            time=datetime(2024, 6, 15, 12, 0, tzinfo=timezone.utc),
+            time=datetime(2024, 6, 15, 12, 0, tzinfo=UTC),
             temperature_c=22.0,
         )
         assert forecast.temperature_c == 22.0
@@ -174,7 +171,7 @@ class TestHourlyForecast:
     def test_temperature_conversion(self):
         """Test temperature unit conversion."""
         forecast = HourlyForecast(
-            time=datetime(2024, 6, 15, 12, 0, tzinfo=timezone.utc),
+            time=datetime(2024, 6, 15, 12, 0, tzinfo=UTC),
             temperature_c=20.0,
             feels_like_c=18.0,
             dew_point_c=12.0,
@@ -188,7 +185,7 @@ class TestHourlyForecast:
     def test_feels_like_none(self):
         """Test feels-like when not provided."""
         forecast = HourlyForecast(
-            time=datetime(2024, 6, 15, 12, 0, tzinfo=timezone.utc),
+            time=datetime(2024, 6, 15, 12, 0, tzinfo=UTC),
             temperature_c=20.0,
         )
         assert forecast.feels_like_f is None
@@ -210,7 +207,7 @@ class TestForecast:
         """Test creating basic forecast."""
         forecast = Forecast(
             location=sample_coordinates,
-            generated_at=datetime.now(timezone.utc),
+            generated_at=datetime.now(UTC),
             provider="test",
         )
         assert forecast.provider == "test"
@@ -315,21 +312,27 @@ class TestSunEffectConfig:
 
     def test_sun_factor_below_zero(self):
         """Test sun factor when below zero-effect threshold."""
-        config = SunEffectConfig(min_altitude_zero_effect=10, min_altitude_full_effect=45)
+        config = SunEffectConfig(
+            min_altitude_zero_effect=10, min_altitude_full_effect=45
+        )
         assert config.calculate_sun_factor(5) == 0.0
         assert config.calculate_sun_factor(0) == 0.0
         assert config.calculate_sun_factor(-10) == 0.0
 
     def test_sun_factor_above_full(self):
         """Test sun factor when above full-effect threshold."""
-        config = SunEffectConfig(min_altitude_zero_effect=10, min_altitude_full_effect=45)
+        config = SunEffectConfig(
+            min_altitude_zero_effect=10, min_altitude_full_effect=45
+        )
         assert config.calculate_sun_factor(45) == 1.0
         assert config.calculate_sun_factor(60) == 1.0
         assert config.calculate_sun_factor(90) == 1.0
 
     def test_sun_factor_interpolation(self):
         """Test linear interpolation between thresholds."""
-        config = SunEffectConfig(min_altitude_zero_effect=10, min_altitude_full_effect=45)
+        config = SunEffectConfig(
+            min_altitude_zero_effect=10, min_altitude_full_effect=45
+        )
 
         # Midpoint should be 0.5
         midpoint = (10 + 45) / 2  # 27.5
@@ -352,13 +355,13 @@ class TestRelativeTemperature:
         """Test basic relative temperature (no adjustments)."""
         # Clear day, no wind - should get full sun effect
         forecast = HourlyForecast(
-            time=datetime(2024, 6, 15, 12, 0, tzinfo=timezone.utc),
+            time=datetime(2024, 6, 15, 12, 0, tzinfo=UTC),
             temperature_c=20.0,  # 68°F
             condition=WeatherCondition.CLEAR,
             astronomical=AstronomicalData(
                 sun_altitude_deg=60,
-                sunrise=datetime(2024, 6, 15, 6, 0, tzinfo=timezone.utc),
-                sunset=datetime(2024, 6, 15, 20, 0, tzinfo=timezone.utc),
+                sunrise=datetime(2024, 6, 15, 6, 0, tzinfo=UTC),
+                sunset=datetime(2024, 6, 15, 20, 0, tzinfo=UTC),
             ),
         )
         # 68°F + 10°F (clear day) = 78°F
@@ -368,14 +371,14 @@ class TestRelativeTemperature:
     def test_relative_temp_wind_adjustment(self):
         """Test wind reduces relative temperature."""
         forecast = HourlyForecast(
-            time=datetime(2024, 6, 15, 12, 0, tzinfo=timezone.utc),
+            time=datetime(2024, 6, 15, 12, 0, tzinfo=UTC),
             temperature_c=20.0,  # 68°F
             condition=WeatherCondition.CLEAR,
             wind=Wind(speed_ms=4.47),  # ~10 mph
             astronomical=AstronomicalData(
                 sun_altitude_deg=60,
-                sunrise=datetime(2024, 6, 15, 6, 0, tzinfo=timezone.utc),
-                sunset=datetime(2024, 6, 15, 20, 0, tzinfo=timezone.utc),
+                sunrise=datetime(2024, 6, 15, 6, 0, tzinfo=UTC),
+                sunset=datetime(2024, 6, 15, 20, 0, tzinfo=UTC),
             ),
         )
         # 68°F - 9°F (wind, max) + 10°F (sun) = 69°F
@@ -386,13 +389,13 @@ class TestRelativeTemperature:
     def test_relative_temp_rain_adjustment(self):
         """Test rain reduces relative temperature."""
         forecast = HourlyForecast(
-            time=datetime(2024, 6, 15, 12, 0, tzinfo=timezone.utc),
+            time=datetime(2024, 6, 15, 12, 0, tzinfo=UTC),
             temperature_c=20.0,  # 68°F
             condition=WeatherCondition.RAIN,
             astronomical=AstronomicalData(
                 sun_altitude_deg=60,
-                sunrise=datetime(2024, 6, 15, 6, 0, tzinfo=timezone.utc),
-                sunset=datetime(2024, 6, 15, 20, 0, tzinfo=timezone.utc),
+                sunrise=datetime(2024, 6, 15, 6, 0, tzinfo=UTC),
+                sunset=datetime(2024, 6, 15, 20, 0, tzinfo=UTC),
             ),
         )
         # 68°F - 7°F (rain) + 0°F (wet=no sun effect) = 61°F
@@ -403,25 +406,25 @@ class TestRelativeTemperature:
         """Test low sun altitude reduces warming effect."""
         # High sun
         high_sun = HourlyForecast(
-            time=datetime(2024, 6, 15, 12, 0, tzinfo=timezone.utc),
+            time=datetime(2024, 6, 15, 12, 0, tzinfo=UTC),
             temperature_c=20.0,
             condition=WeatherCondition.CLEAR,
             astronomical=AstronomicalData(
                 sun_altitude_deg=60,
-                sunrise=datetime(2024, 6, 15, 6, 0, tzinfo=timezone.utc),
-                sunset=datetime(2024, 6, 15, 20, 0, tzinfo=timezone.utc),
+                sunrise=datetime(2024, 6, 15, 6, 0, tzinfo=UTC),
+                sunset=datetime(2024, 6, 15, 20, 0, tzinfo=UTC),
             ),
         )
 
         # Low sun (winter-like)
         low_sun = HourlyForecast(
-            time=datetime(2024, 12, 15, 12, 0, tzinfo=timezone.utc),
+            time=datetime(2024, 12, 15, 12, 0, tzinfo=UTC),
             temperature_c=20.0,
             condition=WeatherCondition.CLEAR,
             astronomical=AstronomicalData(
                 sun_altitude_deg=20,  # Low winter sun
-                sunrise=datetime(2024, 12, 15, 7, 0, tzinfo=timezone.utc),
-                sunset=datetime(2024, 12, 15, 17, 0, tzinfo=timezone.utc),
+                sunrise=datetime(2024, 12, 15, 7, 0, tzinfo=UTC),
+                sunset=datetime(2024, 12, 15, 17, 0, tzinfo=UTC),
             ),
         )
 
@@ -434,13 +437,13 @@ class TestRelativeTemperature:
     def test_relative_temp_custom_sun_config(self):
         """Test relative temperature with custom sun configuration."""
         forecast = HourlyForecast(
-            time=datetime(2024, 6, 15, 12, 0, tzinfo=timezone.utc),
+            time=datetime(2024, 6, 15, 12, 0, tzinfo=UTC),
             temperature_c=20.0,  # 68°F
             condition=WeatherCondition.CLEAR,
             astronomical=AstronomicalData(
                 sun_altitude_deg=15,  # Low angle
-                sunrise=datetime(2024, 6, 15, 6, 0, tzinfo=timezone.utc),
-                sunset=datetime(2024, 6, 15, 20, 0, tzinfo=timezone.utc),
+                sunrise=datetime(2024, 6, 15, 6, 0, tzinfo=UTC),
+                sunset=datetime(2024, 6, 15, 20, 0, tzinfo=UTC),
             ),
         )
 

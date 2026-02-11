@@ -124,9 +124,7 @@ class Event(BaseModel):
     start_time: datetime = Field(..., description="Event start time")
     end_time: datetime = Field(..., description="Event end time")
     all_day: bool = Field(default=False, description="Whether this is an all-day event")
-    timezone: str | None = Field(
-        default=None, description="Timezone for the event"
-    )
+    timezone: str | None = Field(default=None, description="Timezone for the event")
 
     # Location
     location: Location | None = Field(default=None, description="Event location")
@@ -138,9 +136,7 @@ class Event(BaseModel):
     calendar_name: str | None = Field(
         default=None, description="Name of the calendar this event is on"
     )
-    color: str | None = Field(
-        default=None, description="Calendar color code/name"
-    )
+    color: str | None = Field(default=None, description="Calendar color code/name")
     tags: list[str] = Field(
         default_factory=list, description="Tags/labels for the event"
     )
@@ -232,17 +228,32 @@ EVENT_TYPE_KEYWORDS: dict[EventType, list[str]] = {
     EventType.SKIING: ["ski", "skiing", "snowboard", "slopes"],
     EventType.GOLF: ["golf", "golfing", "tee time"],
     EventType.ASTRONOMY: [
-        "astronomy", "stargazing", "observing", "telescope", "stars",
-        "deep sky", "nebula", "galaxy",
+        "astronomy",
+        "stargazing",
+        "observing",
+        "telescope",
+        "stars",
+        "deep sky",
+        "nebula",
+        "galaxy",
     ],
     EventType.ASTROPHOTOGRAPHY: [
-        "astrophotography", "astro imaging", "deep sky imaging",
+        "astrophotography",
+        "astro imaging",
+        "deep sky imaging",
     ],
     EventType.SOLAR_OBSERVATION: [
-        "solar", "sun observation", "sun imaging", "h-alpha",
+        "solar",
+        "sun observation",
+        "sun imaging",
+        "h-alpha",
     ],
     EventType.METEOR_SHOWER: [
-        "meteor", "perseids", "geminids", "leonids", "shooting stars",
+        "meteor",
+        "perseids",
+        "geminids",
+        "leonids",
+        "shooting stars",
     ],
     EventType.OUTDOOR_EVENT: ["outdoor event", "festival", "concert outdoor"],
     EventType.PICNIC: ["picnic"],

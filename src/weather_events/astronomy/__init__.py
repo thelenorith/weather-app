@@ -2,10 +2,10 @@
 
 from weather_events.astronomy.calculator import (
     AstronomyCalculator,
-    get_sun_position,
     get_moon_position,
-    get_twilight_times,
     get_sun_altitude_time,
+    get_sun_position,
+    get_twilight_times,
 )
 
 __all__ = [

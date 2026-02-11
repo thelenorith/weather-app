@@ -1,8 +1,6 @@
 """Tests for the recommendations module."""
 
-from datetime import datetime, timedelta, timezone
-
-import pytest
+from datetime import UTC, datetime, timedelta
 
 from weather_events.models.recommendation import GearItem
 from weather_events.models.weather import (
@@ -10,7 +8,6 @@ from weather_events.models.weather import (
     CloudCover,
     HourlyForecast,
     Precipitation,
-    WeatherCondition,
     Wind,
 )
 from weather_events.recommendations.gear import (
@@ -21,10 +18,10 @@ from weather_events.recommendations.gear import (
 )
 from weather_events.recommendations.go_no_go import (
     AstronomyGoNoGoEvaluator,
+    DecisionWeight,
     GoNoGoEvaluator,
     SolarObservingEvaluator,
     WeightedFactor,
-    DecisionWeight,
 )
 from weather_events.recommendations.time_slots import TimeSlotFinder
 
@@ -71,7 +68,7 @@ class TestGearRule:
 
         # Create windier forecast
         windy = HourlyForecast(
-            time=datetime(2024, 6, 15, 12, 0, tzinfo=timezone.utc),
+            time=datetime(2024, 6, 15, 12, 0, tzinfo=UTC),
             temperature_c=22.0,
             wind=Wind(speed_ms=8.0),
         )
@@ -292,7 +289,7 @@ class TestAstronomyGoNoGoEvaluator:
     def test_cloudy_night_no_go(self):
         """Test NO_GO decision for cloudy night."""
         cloudy_night = HourlyForecast(
-            time=datetime(2024, 6, 15, 23, 0, tzinfo=timezone.utc),
+            time=datetime(2024, 6, 15, 23, 0, tzinfo=UTC),
             temperature_c=18.0,
             cloud_cover=CloudCover(total_percent=70),
             precipitation=Precipitation(probability_percent=5),
@@ -321,7 +318,7 @@ class TestSolarObservingEvaluator:
     def test_good_solar_conditions(self):
         """Test GO decision for good solar observing conditions."""
         solar_forecast = HourlyForecast(
-            time=datetime(2024, 6, 15, 12, 0, tzinfo=timezone.utc),
+            time=datetime(2024, 6, 15, 12, 0, tzinfo=UTC),
             temperature_c=25.0,
             cloud_cover=CloudCover(total_percent=5),
             wind=Wind(speed_ms=2.0),
@@ -340,7 +337,7 @@ class TestSolarObservingEvaluator:
     def test_sun_too_low(self):
         """Test NO_GO when sun is too low."""
         low_sun_forecast = HourlyForecast(
-            time=datetime(2024, 6, 15, 7, 0, tzinfo=timezone.utc),
+            time=datetime(2024, 6, 15, 7, 0, tzinfo=UTC),
             temperature_c=20.0,
             cloud_cover=CloudCover(total_percent=5),
             wind=Wind(speed_ms=2.0),

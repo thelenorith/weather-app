@@ -1,16 +1,10 @@
 """Tests for the rule engine."""
 
-from datetime import datetime, timezone
-
-import pytest
+from datetime import UTC, datetime
 
 from weather_events.models.activity import Activity
 from weather_events.models.weather import (
-    AstronomicalData,
-    CloudCover,
     HourlyForecast,
-    Precipitation,
-    Wind,
 )
 from weather_events.rules.conditions import (
     ComparisonOperator,
@@ -80,7 +74,7 @@ class TestCondition:
     def test_between_operator(self):
         """Test BETWEEN operator."""
         forecast = HourlyForecast(
-            time=datetime(2024, 6, 15, 12, 0, tzinfo=timezone.utc),
+            time=datetime(2024, 6, 15, 12, 0, tzinfo=UTC),
             temperature_c=15.0,
         )
         condition = Condition(
@@ -94,7 +88,7 @@ class TestCondition:
     def test_in_operator(self):
         """Test IN operator for weather conditions."""
         forecast = HourlyForecast(
-            time=datetime(2024, 6, 15, 12, 0, tzinfo=timezone.utc),
+            time=datetime(2024, 6, 15, 12, 0, tzinfo=UTC),
             temperature_c=20.0,
         )
         forecast.condition = forecast.condition  # Keep default UNKNOWN
@@ -110,7 +104,7 @@ class TestCondition:
     def test_condition_with_none_value(self):
         """Test condition evaluation when value is None."""
         forecast = HourlyForecast(
-            time=datetime(2024, 6, 15, 12, 0, tzinfo=timezone.utc),
+            time=datetime(2024, 6, 15, 12, 0, tzinfo=UTC),
             temperature_c=20.0,
             # No wind data
         )

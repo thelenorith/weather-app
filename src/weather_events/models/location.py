@@ -7,7 +7,6 @@ from typing import Self
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-
 # Regex for parsing lat/long coordinates: "latitude,longitude"
 # Supports optional +/- prefix for both values
 COORDINATE_PATTERN = re.compile(
@@ -29,8 +28,12 @@ class Coordinates(BaseModel):
         - Range: -180 to +180
     """
 
-    latitude: float = Field(..., ge=-90, le=90, description="Latitude in decimal degrees")
-    longitude: float = Field(..., ge=-180, le=180, description="Longitude in decimal degrees")
+    latitude: float = Field(
+        ..., ge=-90, le=90, description="Latitude in decimal degrees"
+    )
+    longitude: float = Field(
+        ..., ge=-180, le=180, description="Longitude in decimal degrees"
+    )
 
     @classmethod
     def from_string(cls, value: str) -> Self:

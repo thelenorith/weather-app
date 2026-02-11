@@ -24,8 +24,8 @@ for available settings.
 from __future__ import annotations
 
 import logging
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -87,16 +87,25 @@ def create_app() -> FastAPI:
     )
 
     # Include routers
-    from weather_events.api.routes import auth, calendars, settings as settings_routes, users
+    from weather_events.api.routes import (
+        auth,
+        calendars,
+        users,
+    )
+    from weather_events.api.routes import (
+        settings as settings_routes,
+    )
 
     app.include_router(auth.router, prefix="/auth", tags=["Authentication"])
     app.include_router(users.router, prefix="/api/users", tags=["Users"])
     app.include_router(calendars.router, prefix="/api/calendars", tags=["Calendars"])
-    app.include_router(settings_routes.router, prefix="/api/settings", tags=["Settings"])
+    app.include_router(
+        settings_routes.router, prefix="/api/settings", tags=["Settings"]
+    )
 
     # Health check endpoint
     @app.get("/health", tags=["Health"])
-    async def health_check():
+    async def health_check() -> dict[str, str]:
         """Health check endpoint."""
         return {"status": "healthy", "version": settings.app_version}
 

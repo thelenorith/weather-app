@@ -117,7 +117,7 @@ class RuleEngine:
         ```
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize the rule engine."""
         self._condition_cache: dict[str, list[Condition]] = {}
 
@@ -231,7 +231,9 @@ class RuleEngine:
                         type=ConditionType.CLOUD_COVER,
                         operator=ComparisonOperator.LESS_THAN_OR_EQUAL,
                         value=clouds.max_total_percent,
-                        description=f"Cloud cover at most {clouds.max_total_percent}%",
+                        description=(
+                            f"Cloud cover at most" f" {clouds.max_total_percent}%"
+                        ),
                         is_required=True,
                         severity_on_fail=8.0,
                     )
@@ -242,7 +244,9 @@ class RuleEngine:
                         type=ConditionType.CLOUD_COVER,
                         operator=ComparisonOperator.LESS_THAN_OR_EQUAL,
                         value=clouds.ideal_max_total_percent,
-                        description=f"Ideally clouds below {clouds.ideal_max_total_percent}%",
+                        description=(
+                            "Ideally clouds below" f" {clouds.ideal_max_total_percent}%"
+                        ),
                         is_required=False,
                         severity_on_fail=2.0,
                         weight=0.5,
@@ -258,7 +262,10 @@ class RuleEngine:
                         type=ConditionType.PRECIPITATION_PROBABILITY,
                         operator=ComparisonOperator.LESS_THAN_OR_EQUAL,
                         value=precip.max_probability_percent,
-                        description=f"Precipitation chance at most {precip.max_probability_percent}%",
+                        description=(
+                            "Precipitation chance at most"
+                            f" {precip.max_probability_percent}%"
+                        ),
                         is_required=True,
                         severity_on_fail=6.0,
                     )
@@ -308,7 +315,9 @@ class RuleEngine:
                         type=ConditionType.SUN_ALTITUDE,
                         operator=ComparisonOperator.GREATER_THAN_OR_EQUAL,
                         value=sun.min_altitude_deg,
-                        description=f"Sun at least {sun.min_altitude_deg}° above horizon",
+                        description=(
+                            "Sun at least" f" {sun.min_altitude_deg}° above" " horizon"
+                        ),
                         is_required=True,
                         severity_on_fail=10.0,
                     )
@@ -319,7 +328,9 @@ class RuleEngine:
                         type=ConditionType.SUN_ALTITUDE,
                         operator=ComparisonOperator.LESS_THAN_OR_EQUAL,
                         value=sun.max_altitude_deg,
-                        description=f"Sun at most {sun.max_altitude_deg}° above horizon",
+                        description=(
+                            "Sun at most" f" {sun.max_altitude_deg}° above" " horizon"
+                        ),
                         is_required=True,
                         severity_on_fail=10.0,
                     )
@@ -334,7 +345,10 @@ class RuleEngine:
                         type=ConditionType.MOON_ILLUMINATION,
                         operator=ComparisonOperator.LESS_THAN_OR_EQUAL,
                         value=moon.max_illumination_percent,
-                        description=f"Moon illumination at most {moon.max_illumination_percent}%",
+                        description=(
+                            "Moon illumination at most"
+                            f" {moon.max_illumination_percent}%"
+                        ),
                         is_required=False,
                         severity_on_fail=3.0,
                         weight=0.7,
@@ -470,7 +484,9 @@ class RuleEngine:
             factors.append(
                 DecisionFactor(
                     name=cond_result.condition_type.value,
-                    display_name=cond_result.condition_type.value.replace("_", " ").title(),
+                    display_name=cond_result.condition_type.value.replace(
+                        "_", " "
+                    ).title(),
                     value=cond_result.actual_value,
                     threshold=cond_result.expected_value,
                     is_acceptable=cond_result.passed,
@@ -490,25 +506,29 @@ class RuleEngine:
                 summary = f"Conditions are acceptable but not ideal for {activity.name}"
         else:
             decision = "NO_GO"
-            blocking_names = [b.condition_type.value for b in result.blocking_conditions]
+            blocking_names = [
+                b.condition_type.value for b in result.blocking_conditions
+            ]
             summary = f"Conditions not suitable: {', '.join(blocking_names)}"
 
         # Calculate confidence based on data availability
-        non_none_count = sum(
-            1 for r in result.results if r.actual_value is not None
-        )
+        non_none_count = sum(1 for r in result.results if r.actual_value is not None)
         confidence = non_none_count / len(result.results) if result.results else 0.5
 
         recommendations: list[str] = []
         for blocked in result.blocking_conditions:
-            recommendations.append(f"Check {blocked.condition_type.value}: {blocked.message}")
+            recommendations.append(
+                f"Check {blocked.condition_type.value}: {blocked.message}"
+            )
 
         return GoNoGoDecision(
             decision=decision,
             confidence=confidence,
             score=result.score,
             factors=factors,
-            blocking_factors=[b.condition_type.value for b in result.blocking_conditions],
+            blocking_factors=[
+                b.condition_type.value for b in result.blocking_conditions
+            ],
             summary=summary,
             recommendations=recommendations,
             valid_for=forecast.time,
